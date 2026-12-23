@@ -1,0 +1,13 @@
+data/
+.venv/
+__pycache__/
+*.wav
+*.mp3
+*.flac
+*.m4a
+*.ogg
+*.opus
+*.aac
+*.webm
+*.aiff
+*.gguf

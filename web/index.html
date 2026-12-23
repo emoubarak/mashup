@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mashup</title>
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="ui.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar" aria-label="Mashups">
+    <div class="side-head">
+      <h1>Mashup</h1>
+      <button class="btn pri" id="btn-new" type="button" aria-haspopup="dialog">
+        <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1v12M1 7h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>New mashup</button>
+    </div>
+    <nav id="list" class="plist-m" aria-label="Archive"></nav>
+  </aside>
+
+  <main id="main">
+    <div class="empty" id="empty" hidden>No mashup yet.<button class="btn pri" type="button" data-open-new>New mashup</button></div>
+
+    <section id="project" hidden>
+      <header class="p-head">
+        <button class="btn ghost icon back" id="btn-back" type="button" aria-label="All mashups">‹</button>
+        <input type="text" id="p-name" class="p-name" aria-label="Mashup name" spellcheck="false">
+        <span class="pill" id="p-status"></span>
+      </header>
+      <div class="chips" id="p-chips"></div>
+
+      <div class="card error-card" id="p-error" hidden>
+        <div class="head"><span class="pill bad-pill">Failed</span><span class="grow" id="p-error-step"></span>
+          <button class="btn" id="btn-retry" type="button">Retry</button></div>
+        <pre id="p-error-text"></pre>
+        <form class="fix-links" id="form-fix">
+          <label class="fld"><span>Song with the vocals</span><input type="text" name="voice_url" autocomplete="off"></label>
+          <label class="fld"><span>Song with the beat</span><input type="text" name="instru_url" autocomplete="off"></label>
+          <p class="err-msg" id="fix-err" role="alert" hidden></p>
+          <div class="dlg-actions"><button class="btn pri" type="submit">Fix links and retry</button></div>
+        </form>
+      </div>
+
+      <div class="card prep" id="p-prep" hidden>
+        <ol class="steps" id="p-steps"></ol>
+      </div>
+
+      <div id="p-ready" hidden>
+        <div class="card transport">
+          <div class="t-row">
+            <button class="btn pri play" id="btn-play" type="button" aria-label="Play" title="Play / pause (Space)">
+              <svg id="ic-play" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M5 3l10 6-10 6z" fill="currentColor"/></svg>
+              <svg id="ic-pause" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" hidden><path d="M4 3h3.5v12H4zM10.5 3H14v12h-3.5z" fill="currentColor"/></svg>
+            </button>
+            <span class="time num" id="t-now">0:00</span>
+            <div class="wave" id="wave" role="slider" tabindex="0" aria-label="Position (vocals on top, beat below)" aria-valuemin="0" aria-valuenow="0">
+              <canvas id="wave-c"></canvas><div class="head-line" id="playhead"></div>
+            </div>
+            <span class="time num mut" id="t-end">0:00</span>
+            <button class="btn" id="btn-export" type="button" title="Render with these settings and download">Export<span class="wide-only"> MP3</span></button>
+          </div>
+          <div class="t-row2">
+            <div class="seg solo" id="mutes" role="group" aria-label="Solo">
+              <button type="button" data-m="v" aria-pressed="false" title="Hear the vocals alone (click again for both)"><i class="dot v"></i>Vocals</button>
+              <button type="button" data-m="i" aria-pressed="false" title="Hear the beat alone (click again for both)"><i class="dot i"></i>Beat</button>
+            </div>
+            <span class="loading" id="loading" hidden>Loading audio…</span>
+            <span class="legend mut"><i class="seam"></i>Loop restarts</span>
+          </div>
+        </div>
+
+        <div class="t-sub">
+          <div class="seg" id="presets" role="group" aria-label="Presets"></div>
+          <button class="btn" id="btn-save-preset" type="button" aria-haspopup="dialog" title="Keep the vocal tone, reverb and echo as a preset for every mashup">Save preset</button>
+          <button class="btn ghost mini" id="btn-del-preset" type="button" hidden>Delete preset</button>
+          <span class="spacer"></span>
+          <button class="btn ghost" id="btn-reset" type="button" title="Back to the default settings">Reset all</button>
+        </div>
+
+        <div class="grid" id="controls"></div>
+
+        <div class="card renders">
+          <div class="head"><h2 class="grow">Exports</h2><span class="mut num" id="r-count">0</span></div>
+          <div id="r-list"></div>
+        </div>
+
+        <div class="danger">
+          <button class="btn ghost del mini" id="btn-delete" type="button">Delete this mashup</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<dialog id="dlg-new" aria-labelledby="dlg-new-title">
+  <form method="dialog" id="form-new">
+    <h2 id="dlg-new-title">New mashup</h2>
+    <label class="fld"><span>Song with the vocals</span>
+      <input type="text" name="voice_url" placeholder="Web link" autocomplete="off"></label>
+    <label class="fld file"><span><em>or an audio file</em></span>
+      <input type="file" name="voice_file" accept="audio/*,video/webm,video/mp4" aria-label="Audio file for the song with the vocals"></label>
+    <label class="fld"><span>Song with the beat</span>
+      <input type="text" name="instru_url" placeholder="Web link" autocomplete="off"></label>
+    <label class="fld file"><span><em>or an audio file</em></span>
+      <input type="file" name="instru_file" accept="audio/*,video/webm,video/mp4" aria-label="Audio file for the song with the beat"></label>
+    <label class="fld"><span>Name <em>optional</em></span>
+      <input type="text" name="name" placeholder="Song titles by default" autocomplete="off"></label>
+    <p class="err-msg" id="new-err" role="alert" hidden></p>
+    <div class="dlg-actions">
+      <button class="btn" type="button" value="cancel" id="btn-cancel-new">Cancel</button>
+      <button class="btn pri" type="submit" id="btn-create">Create</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-preset" aria-labelledby="dlg-p-title">
+  <form method="dialog" id="form-preset">
+    <h2 id="dlg-p-title">Save preset</h2>
+    <label class="fld"><span>Name</span>
+      <input type="text" name="name" required maxlength="40" placeholder="e.g. Late night" autocomplete="off" aria-describedby="preset-hint"></label>
+    <p class="mut hint-s" id="preset-hint">Keeps the vocal tone, reverb and echo. Same name replaces it.</p>
+    <div class="dlg-actions">
+      <button class="btn" type="button" id="btn-cancel-preset">Cancel</button>
+      <button class="btn pri" type="submit">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-confirm" aria-labelledby="dlg-c-title">
+  <form method="dialog">
+    <h2 id="dlg-c-title">Delete?</h2>
+    <p id="dlg-c-text" class="mut"></p>
+    <div class="dlg-actions">
+      <button class="btn" value="cancel">Cancel</button>
+      <button class="btn bad" value="ok">Delete</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>
