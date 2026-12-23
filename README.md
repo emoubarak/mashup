@@ -80,7 +80,7 @@ Browser cookies are off by default. Turning them on lets `yt-dlp` act as your lo
 ```
 
 The tests generate two songs from sine waves and noise, with a known tempo and key, and replace the model with
-`tests/stub_separator.py`. They cover detection, the command line, the HTTP API, uploads and the refusal of bad
+`tests/stub_separator.py`. They cover tempo, key and grid jump detection, the accepted file formats, the command line, the HTTP API, uploads and the refusal of bad
 requests. They need `ffmpeg` and `rubberband` (skipped with a reason otherwise) and no network. GitHub Actions runs them.
 
 The page has its own run in headless Chrome, not part of CI:

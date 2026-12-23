@@ -40,9 +40,11 @@
         <pre id="p-error-text"></pre>
         <form class="fix-links" id="form-fix">
           <label class="fld"><span>Song with the vocals</span><input type="text" name="voice_url" autocomplete="off"></label>
+          <label class="fld file"><span><em>or another audio file</em></span><input type="file" name="voice_file" accept="audio/*,video/webm,video/mp4" aria-label="Audio file for the song with the vocals"></label>
           <label class="fld"><span>Song with the beat</span><input type="text" name="instru_url" autocomplete="off"></label>
+          <label class="fld file"><span><em>or another audio file</em></span><input type="file" name="instru_file" accept="audio/*,video/webm,video/mp4" aria-label="Audio file for the song with the beat"></label>
           <p class="err-msg" id="fix-err" role="alert" hidden></p>
-          <div class="dlg-actions"><button class="btn pri" type="submit">Fix links and retry</button></div>
+          <div class="dlg-actions"><button class="btn pri" type="submit">Change sources and retry</button></div>
         </form>
       </div>
 

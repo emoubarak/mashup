@@ -38,7 +38,7 @@ def get_json(url):
     raise RuntimeError(f"no answer from {url}")
 
 
-async def flow(url, devtools, tmp, voice, beat, screenshot):
+async def flow(url, devtools, tmp, voice, beat, screenshot, shots):
     tabs = get_json(f"http://127.0.0.1:{devtools}/json")
     ws_url = next(t for t in tabs if t["type"] == "page")["webSocketDebuggerUrl"]
     async with websockets.connect(ws_url, max_size=2 ** 26) as ws:
@@ -87,15 +87,44 @@ async def flow(url, devtools, tmp, voice, beat, screenshot):
         await cmd("Page.navigate", url=url)
         await until("!!document.querySelector('#btn-new') && !document.querySelector('#empty').hidden", 15)
 
+        async def choose(form, field, path):
+            root = (await cmd("DOM.getDocument"))["root"]["nodeId"]
+            node = (await cmd("DOM.querySelector", nodeId=root, selector=f"{form} input[name={field}]"))["nodeId"]
+            await cmd("DOM.setFileInputFiles", nodeId=node, files=[str(path)])
+
+        async def shot(name):
+            if shots:
+                png = (await cmd("Page.captureScreenshot", format="png"))["data"]
+                (Path(shots) / name).write_bytes(base64.b64decode(png))
+
+        # a file that is not audio fails; replace it from the failed card
+        broken = tmp / "broken.wav"
+        broken.write_bytes(b"not audio")
+        await js("document.querySelector('#btn-new').click()")
+        await asyncio.sleep(0.4)
+        await choose("#form-new", "voice_file", broken)
+        await choose("#form-new", "instru_file", beat)
+        await shot("new-dialog.png")
+        await js("document.querySelector('#form-new').requestSubmit()")
+        check("broken file is reported", await until("cur && cur.status === 'error'", 60))
+        check("file name shown, not the upload id",
+              await js("document.querySelector('#form-fix').voice_url.value === 'broken.wav'"))
+        await asyncio.sleep(0.4)
+        await shot("failed-card.png")
+        await choose("#form-fix", "voice_file", voice)
+        await js("document.querySelector('#form-fix').requestSubmit()")
+        check("replaced file, retried", await until("cur.status === 'ready'", 300))
+        await js("document.querySelector('#btn-delete').click()")
+        await asyncio.sleep(0.3)
+        await js("document.querySelector('#dlg-confirm button[value=ok]').click()")
+        await until("document.querySelectorAll('.pitem').length === 0", 5)
+
         # create a mashup from two local files through the dialog
         await js("document.querySelector('#btn-new').click()")
-        root = (await cmd("DOM.getDocument"))["root"]["nodeId"]
         for field, path in (("voice_file", voice), ("instru_file", beat)):
-            node = (await cmd("DOM.querySelector", nodeId=root, selector=f"input[name={field}]"))["nodeId"]
-            await cmd("DOM.setFileInputFiles", nodeId=node, files=[str(path)])
+            await choose("#form-new", field, path)
         await js("var f=document.querySelector('#form-new'); f.name.value='Synthetic demo'; f.requestSubmit()")
         check("upload and prepare", await until("cur && cur.status === 'ready'", 300))
-        pid = await js("cur.id")
         check("audio loaded", await until("!document.querySelector('#btn-play').disabled && "
                                           "document.querySelector('#t-end').textContent !== '0:00'", 90))
 
@@ -226,13 +255,13 @@ async def flow(url, devtools, tmp, voice, beat, screenshot):
         await js("document.querySelector('#dlg-confirm button[value=ok]').click()")
         check("mashup deleted", await until("document.querySelectorAll('.pitem').length === 0", 5))
         check("no JavaScript errors", not errors, errors or "")
-        assert pid
 
 
 def main():
     if not CHROME:
         sys.exit("SKIP: no Chrome or Chromium found")
     screenshot = sys.argv[sys.argv.index("--screenshot") + 1] if "--screenshot" in sys.argv else None
+    shots = sys.argv[sys.argv.index("--shots") + 1] if "--shots" in sys.argv else None   # the two forms
     tmp = Path(tempfile.mkdtemp())
     voice = synth.song(tmp / "synth vocals 90 BPM.wav", 90, 60)
     beat = synth.song(tmp / "synth beat 100 BPM.wav", 100, 62, seed=2)
@@ -247,7 +276,7 @@ def main():
     try:
         url = f"http://127.0.0.1:{port}/"
         get_json(url + "api/projects")
-        asyncio.run(flow(url, devtools, tmp, voice, beat, screenshot))
+        asyncio.run(flow(url, devtools, tmp, voice, beat, screenshot, shots))
     finally:
         for p in (chrome, server):
             p.terminate()

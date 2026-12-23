@@ -88,6 +88,17 @@ const isOn = ps => Object.entries(ps).every(([k, v]) => Math.abs(cur.params[k] -
 let projects = [], cur = null, poll = null;
 const st = { mute: { v: false, i: false }, ctx: null, vocal: null, instru: null, peaks: null, nodes: null, playing: false, t0: 0, off: 0, raf: 0, loaded: null };
 
+// ---------- sources ----------
+// An uploaded source is stored as "upload:<random>__<file name>": the form shows the file name only.
+const sourceLabel = s => s?.startsWith("upload:") ? s.slice(s.indexOf("__") + 2) : s || "";
+// What the server should get for one song: a chosen file (uploaded first) wins over the text field;
+// a field left as it was keeps the current source.
+async function sourceOf(form, part, current) {
+  const file = form[`${part}_file`].files[0], text = form[part === "voice" ? "voice_url" : "instru_url"].value.trim();
+  if (file) return (await api(`/api/uploads?name=${encodeURIComponent(file.name)}`, { method: "POST", body: file })).source;
+  return current && text === sourceLabel(current) ? current : text;
+}
+
 // ---------- archive ----------
 async function loadList() {
   projects = await api("/api/projects");
@@ -189,7 +200,7 @@ function render() {
   if (p.status === "error") {
     $("#p-error-step").textContent = `Step: ${STEP_LABEL[p.step] || p.step}`; $("#p-error-text").textContent = p.error || "";
     const f = $("#form-fix");
-    if (!f.contains(document.activeElement)) { f.voice_url.value = p.voice?.url || ""; f.instru_url.value = p.instru?.url || ""; }
+    if (!f.contains(document.activeElement)) { f.voice_url.value = sourceLabel(p.voice?.url); f.instru_url.value = sourceLabel(p.instru?.url); }
   }
   const preparing = p.status !== "ready" && p.status !== "error";
   $("#p-prep").hidden = !preparing;
@@ -984,17 +995,10 @@ $("#btn-cancel-new").onclick = () => $("#dlg-new").close();
 $("#dlg-new").addEventListener("close", () => newOpener?.focus?.());
 $("#form-new").addEventListener("submit", async e => {
   e.preventDefault();
-  const f = new FormData(e.target), b = $("#btn-create");
+  const f = e.target, b = $("#btn-create");
   b.disabled = true; b.textContent = "Creating…";
   try {
-    // a chosen file wins over a link: upload it first, then the mashup refers to it
-    const body = { name: f.get("name") };
-    for (const part of ["voice", "instru"]) {
-      const file = f.get(`${part}_file`);
-      body[`${part}_url`] = file?.size
-        ? (await api(`/api/uploads?name=${encodeURIComponent(file.name)}`, { method: "POST", body: file })).source
-        : f.get(`${part}_url`);
-    }
+    const body = { name: f.elements.name.value, voice_url: await sourceOf(f, "voice"), instru_url: await sourceOf(f, "instru") };
     const p = await api("/api/projects", { method: "POST", body: JSON.stringify(body) });
     $("#dlg-new").close(); location.hash = p.id;
   } catch (err) { const m = $("#new-err"); m.textContent = err.message; m.hidden = false; }
@@ -1026,7 +1030,9 @@ $("#form-fix").addEventListener("submit", async e => {
   e.preventDefault();
   const f = e.target, m = $("#fix-err"); m.hidden = true;
   try {
-    await api(`/api/projects/${cur.id}`, { method: "PUT", body: JSON.stringify({ voice_url: f.voice_url.value, instru_url: f.instru_url.value }) });
+    const body = { voice_url: await sourceOf(f, "voice", cur.voice.url), instru_url: await sourceOf(f, "instru", cur.instru.url) };
+    await api(`/api/projects/${cur.id}`, { method: "PUT", body: JSON.stringify(body) });
+    f.voice_file.value = f.instru_file.value = "";
     cur = { ...(await api(`/api/projects/${cur.id}/retry`, { method: "POST" })), params: cur.params }; render(); watch();
   } catch (err) { m.textContent = err.message; m.hidden = false; }
 });

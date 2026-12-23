@@ -151,6 +151,35 @@ class Pipeline(unittest.TestCase):
         self.assertEqual(self.call("GET", "/api/projects/20000101-000000")[0], 404)
         self.assertNotIn(b"def ", self.call("GET", "/../mashup.py")[1])
 
+    def test_every_accepted_format_converts(self):
+        for ext in sorted(S.UPLOAD_EXT):
+            with self.subTest(ext):
+                src = self.tmp / f"clip{ext}"
+                codec = ["-c:a", "libopus"] if ext in (".webm", ".opus", ".mka") else []
+                M.run(["ffmpeg", "-v", "error", "-y", "-t", "2", "-i", str(self.voice), *codec, str(src)])
+                M.to_wav(src, self.tmp / "clip-out.wav")
+                self.assertGreater((self.tmp / "clip-out.wav").stat().st_size, 100000)
+
+    def test_grid_jump(self):
+        import numpy as np
+        sr, beat = 22050, 0.6
+        click = np.exp(-np.arange(400) / 60) * np.sin(2 * np.pi * 1000 * np.arange(400) / sr)
+
+        def clicks(times):
+            y = np.zeros(int((times[-1] + 1) * sr))
+            for t in times:
+                a = int(t * sr)
+                y[a:a + 400] = click
+            return y
+
+        steady = [i * beat for i in range(128)]
+        self.assertEqual(M.sections(clicks(steady), 4 * beat), [])
+        late = [t + (0.15 if i >= 64 else 0) for i, t in enumerate(steady)]   # a break shifts the second half
+        jumps = M.sections(clicks(late), 4 * beat)
+        self.assertEqual(len(jumps), 1, jumps)
+        self.assertAlmostEqual(jumps[0]["shift"], 0.15, delta=0.03)
+        self.assertAlmostEqual(jumps[0]["at"], 64 * beat, delta=8 * beat)
+
     def test_playlist_disguised_as_audio_is_refused(self):
         fake = self.tmp / "list.mp3"
         fake.write_text("#EXTM3U\n#EXTINF:10,\ndemo beat.wav\n#EXT-X-ENDLIST\n")

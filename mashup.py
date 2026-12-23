@@ -78,7 +78,8 @@ def fetch(source, dest, project_dir):
     """source (web link, "upload:<file in the project folder>" or local path) -> dest (WAV). Returns the title."""
     if LINK.match(source):
         tmp = dest.with_suffix(".dl")
-        tmp.mkdir(exist_ok=True)
+        shutil.rmtree(tmp, ignore_errors=True)   # leftovers of another link must not be reused
+        tmp.mkdir()
         r = run(ytdlp_command(source, tmp))
         title = r.stdout.strip().splitlines()[-1] if r.stdout.strip() else source
         to_wav(tmp / "src.wav", dest)
@@ -216,7 +217,7 @@ def refine(y, bar, sr=22050):
 
 def sections(y, bar, sr=22050, threshold=0.06):
     """Jumps of the grid in the vocal song (a shortened bar, a shifted break): [{at, shift}] in seconds of the
-    original song, shift relative to the first section. A jump counts if it exceeds `threshold` and the next window
+    original song, shift relative to the first section (positive: the beats now fall later). A jump counts if it exceeds `threshold` and the next window
     confirms it (an isolated window, such as a break without drums, does not)."""
     beat = bar / 4
     g = grid(y, beat, sr)
@@ -239,7 +240,7 @@ def sections(y, bar, sr=22050, threshold=0.06):
             cur += step
             total += step
             at = jump_start(y, beat, g[i - 1][0] if i else 0, g[i][0] + 16 * beat, cur, sr)
-            out.append({"at": round(at, 3), "shift": round(total, 4)})
+            out.append({"at": round(at, 3), "shift": round(-total, 4)})   # grid offsets run opposite to time
     return out
 
 
