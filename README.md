@@ -21,6 +21,23 @@ The screenshot comes from `tests/browser_flow.py`: both songs are generated tone
 - Change the final tempo or the pitch of either track, with a live pitch preview.
 - MP3 export at 320 kb/s, loudness-normalised to -14 LUFS, kept with its settings.
 
+## Scope
+
+- Owns: preparing two songs (separation, tempo, key, stretch), mixing them in a web page, MP3 export.
+- Does not: provide songs or the separation model, pick the bar where the loop starts, export video, authenticate users.
+- Works with `yt-dlp` if installed, for web links. Without it, use local audio files.
+- Works with a CUDA build of audio.cpp or another separator set in `MASHUP_SEPARATOR`. The default command runs on the CPU.
+- Works inside a dashboard frame when `HUB_ORIGIN` is set. Without it, only the page itself may frame it.
+
+## Data sources
+
+External pages checked 2026-12-24.
+
+- Your songs: local files (upload or command line).
+- Web links: `yt-dlp`, an unofficial downloader. The [YouTube Data API](https://developers.google.com/youtube/v3/docs) has no method that returns video or audio. The [YouTube Terms of Service](https://www.youtube.com/t/terms) forbid downloading and automated access unless the service or YouTube permits it. Other sites have their own terms.
+- Browser cookies (off by default): read by `yt-dlp` from your browser. The [yt-dlp wiki](https://github.com/yt-dlp/yt-dlp/wiki/Extractors) warns that an account used this way with YouTube can be banned.
+- Separation model: a [Hugging Face file](https://huggingface.co/audio-cpp/audio.cpp-gguf/tree/main/Mel-Band-RoFormer-GGUF) that you download yourself.
+
 ## Requirements
 
 - Linux (the engine uses `fcntl` file locks).
