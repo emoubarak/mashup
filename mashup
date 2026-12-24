@@ -59,11 +59,11 @@ def checks(cfg):
     for name, why in (("ffmpeg", "required"), ("rubberband", "required"), ("yt-dlp", "web links only")):
         found = shutil.which(name)
         out.append(("ok", name, found) if found else
-                   ("warning", name, f"not found: {why}"))
+                   ("warning" if name == "yt-dlp" else "failure", name, f"not found: {why}"))
     code = "import numpy, scipy, soundfile, librosa"
     done = subprocess.run([python(), "-c", code], capture_output=True)
     out.append(("ok", "python modules", python()) if done.returncode == 0 else
-               ("warning", "python modules", "missing: run `uv sync` in the clone"))
+               ("failure", "python modules", "missing: run `uv sync` in the clone"))
     environ = dict(os.environ)
     settings.apply(environ)
     separator = (environ.get("MASHUP_SEPARATOR") or "audiocpp_cli").split()[0]
