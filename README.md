@@ -62,6 +62,8 @@ mkdir -p ~/.cache/mashup   # put mel-band-roformer-f16.gguf here, or set MASHUP_
 | `MASHUP_DATA` | `./data` | songs, stems, mashups, exports, presets |
 | `MASHUP_MODEL` | `~/.cache/mashup/mel-band-roformer-f16.gguf` | separation model |
 | `MASHUP_SEPARATOR` | `audiocpp_cli ... --backend cpu --threads 8` | separation command |
+| `MASHUP_SEPARATOR_FALLBACK` | unset | second command, tried when the first one gives no stems |
+| `HUB_ORIGIN` | unset | origin of a dashboard allowed to show the page in a frame and set its theme |
 | `MASHUP_COOKIES_FROM_BROWSER` | unset | passed to `yt-dlp --cookies-from-browser` (for example `firefox`) |
 
 `MASHUP_SEPARATOR` is a command in which `{input}`, `{outdir}` and `{model}` are replaced. It must write `vocals.wav`
@@ -70,6 +72,10 @@ and `instrumental.wav` in `{outdir}`. With a CUDA build of audio.cpp:
 ```sh
 export MASHUP_SEPARATOR="audiocpp_cli --task sep --family mel_band_roformer --model {model} --audio {input} --out-dir {outdir} --backend cuda"
 ```
+
+With `HUB_ORIGIN` (for example `https://dash.example.com`; several are separated by spaces) the framed page hides
+its title, sends `{hub: "ready"}` to the parent and applies `{hub: "theme", theme: "light" | "dark" | null}` messages
+from that origin. Unset, only the page itself may frame it.
 
 Browser cookies are off by default. Turning them on lets `yt-dlp` act as your logged-in account.
 

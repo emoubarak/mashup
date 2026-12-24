@@ -17,6 +17,7 @@ Environment:
   MASHUP_SEPARATOR             separator command; {input}, {outdir} and {model} are replaced.
                                It must write vocals.wav and instrumental.wav in {outdir}.
   MASHUP_MODEL                 model file for the default separator
+  MASHUP_SEPARATOR_FALLBACK    second separation command, tried when the first one gives no stems
   MASHUP_COOKIES_FROM_BROWSER  value for yt-dlp --cookies-from-browser (default: unset, no cookies)
 """
 import json, os, re, shlex, shutil, subprocess, sys, time
@@ -98,11 +99,11 @@ def fetch(source, dest, project_dir):
 
 
 # ---------- separate ----------
-def separator_command(wav, out):
+def separator_command(wav, out, template=None):
     model = str(Path(os.environ.get("MASHUP_MODEL") or MODEL).expanduser())
     values = {"{input}": str(wav), "{outdir}": str(out), "{model}": model}
     cmd = []
-    for token in shlex.split(os.environ.get("MASHUP_SEPARATOR") or SEPARATOR):
+    for token in shlex.split(template or os.environ.get("MASHUP_SEPARATOR") or SEPARATOR):
         for k, v in values.items():
             token = token.replace(k, v)
         cmd.append(token)
@@ -110,16 +111,27 @@ def separator_command(wav, out):
 
 
 def separate(wav, out):
+    """Runs MASHUP_SEPARATOR, then MASHUP_SEPARATOR_FALLBACK if it is set and the first one gave no stems
+    (for example the graphics card first, the processor if the card is busy)."""
     out.mkdir(exist_ok=True)
     stems = [out / "vocals.wav", out / "instrumental.wav"]
-    for f in stems:          # stems of an earlier source must never pass for the result of this run
-        f.unlink(missing_ok=True)
-    cmd = separator_command(wav, out)
-    if not shutil.which(cmd[0]):
-        raise RuntimeError(f"Separator not found: {cmd[0]}. Install audio.cpp or set MASHUP_SEPARATOR.")
-    run(cmd)
-    if not all(f.is_file() for f in stems):
-        raise RuntimeError("The separator did not write vocals.wav and instrumental.wav")
+    templates = [None, os.environ.get("MASHUP_SEPARATOR_FALLBACK")]
+    templates = templates if templates[1] else templates[:1]
+    for n, template in enumerate(templates, 1):
+        for f in stems:      # stems of an earlier source or attempt must never pass for the result of this one
+            f.unlink(missing_ok=True)
+        try:
+            cmd = separator_command(wav, out, template)
+            if not shutil.which(cmd[0]):
+                raise RuntimeError(f"Separator not found: {cmd[0]}. Install audio.cpp or set MASHUP_SEPARATOR.")
+            run(cmd)
+            if not all(f.is_file() for f in stems):
+                raise RuntimeError("The separator did not write vocals.wav and instrumental.wav")
+            return
+        except (RuntimeError, OSError) as e:
+            if n == len(templates):
+                raise
+            print(f"separator failed, trying the fallback: {e}", file=sys.stderr)
 
 
 # ---------- analyse ----------

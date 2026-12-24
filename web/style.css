@@ -199,3 +199,7 @@ svg[hidden]{display:none}
 
 #p-status[hidden]{display:none}
 .fld.file{margin-top:-8px}.fld input[type=file]{font-weight:400;font-size:13px}
+
+/* framed by a dashboard: it already shows the app's name */
+.in-hub .side-head h1{display:none}
+.in-hub .side-head .btn{margin-left:auto}

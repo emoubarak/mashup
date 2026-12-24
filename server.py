@@ -29,7 +29,18 @@ TYPES = {".flac": "audio/flac", ".html": "text/html; charset=utf-8", ".js": "tex
          ".css": "text/css; charset=utf-8", ".wav": "audio/wav", ".mp3": "audio/mpeg", ".woff2": "font/woff2",
          ".json": "application/json", ".webmanifest": "application/manifest+json", ".svg": "image/svg+xml",
          ".png": "image/png"}
-CSP = "frame-ancestors 'self'"
+
+
+def hub_origins():
+    """Dashboards allowed to frame the page and set its theme: HUB_ORIGIN, one or several http(s) origins."""
+    return [o.rstrip("/") for o in re.split(r"[\s,]+", os.environ.get("HUB_ORIGIN") or "")
+            if re.fullmatch(r"https?://[A-Za-z0-9.\-\[\]:]+/?", o)]
+
+
+def csp():
+    return " ".join(["frame-ancestors 'self'", *hub_origins()])
+
+
 ID = re.compile(r"^[0-9]{8}-[0-9]{6}$")
 UPLOAD_EXT = {".wav", ".mp3", ".flac", ".m4a", ".mp4", ".ogg", ".opus", ".aac", ".webm", ".mka", ".aif", ".aiff"}
 UPLOAD = re.compile(r"^upload:([0-9a-f]{32}__[^/\\]+)$")
@@ -152,13 +163,21 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
-        self.send_header("Content-Security-Policy", CSP)
+        self.send_header("Content-Security-Policy", csp())
         self.end_headers()
         self.wfile.write(body)
 
     def body(self):
         n = int(self.headers.get("Content-Length") or 0)
         return self.rfile.read(n) if n else b""
+
+    def page(self):
+        """index.html, told which dashboard may frame it (read by hub.js)."""
+        html = (WEB / "index.html").read_text()
+        hubs = " ".join(hub_origins())
+        if hubs:
+            html = html.replace("<head>", f'<head>\n<meta name="hub-origin" content="{hubs}">', 1)
+        return self.send(200, html.encode(), TYPES[".html"])
 
     def file(self, path):
         if not path.is_file():
@@ -173,7 +192,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(206 if partial else 200)
         self.send_header("Content-Type", TYPES.get(path.suffix, "application/octet-stream"))
         self.send_header("Accept-Ranges", "bytes")
-        self.send_header("Content-Security-Policy", CSP)
+        self.send_header("Content-Security-Policy", csp())
         self.send_header("Content-Length", str(max(0, b - a + 1)))
         if partial:
             self.send_header("Content-Range", f"bytes {a}-{b}/{size}")
@@ -206,9 +225,9 @@ class Handler(BaseHTTPRequestHandler):
         if m and ID.match(m[1]):
             return self.file(M.DATA / m[1] / m[2])
         f = (WEB / (u.lstrip("/") or "index.html")).resolve()
-        if WEB in f.parents and f.is_file():
+        if WEB in f.parents and f.is_file() and f != WEB / "index.html":
             return self.file(f)
-        return self.file(WEB / "index.html")
+        return self.page()
 
     def upload(self):
         name = parse_qs(urlsplit(self.path).query).get("name", [""])[0]
