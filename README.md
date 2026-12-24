@@ -36,25 +36,29 @@ The screenshot comes from `tests/browser_flow.py`: both songs are generated tone
 ## Install
 
 ```sh
-python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
+uv sync                                   # or: python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+ln -s "$PWD/mashup" ~/.local/bin/mashup
+mashup install                            # config and user unit; `--enable` starts it
+mashup doctor
 mkdir -p ~/.cache/mashup   # put mel-band-roformer-f16.gguf here, or set MASHUP_MODEL
 ```
 
 ## Use
 
 ```sh
-.venv/bin/python server.py            # http://127.0.0.1:8540
+mashup serve                          # http://127.0.0.1:8540
 ```
 
 "New mashup", then a link or a file for each song. Or from the command line:
 
 ```sh
-.venv/bin/python mashup.py new vocals-song.wav beat-song.wav
-.venv/bin/python mashup.py prepare <id> --from stretch --semitones 2
+mashup new vocals-song.wav beat-song.wav
+mashup prepare <id> --from stretch --semitones 2
 ```
 
-### Settings
+## Configuration
+
+`~/.config/mashup/config.toml` (`MASHUP_HOME` moves the folder, `MASHUP_CONFIG` names the file) holds `host`, `port`, `data`, `model`, `separator`, `separator_fallback`, `hub_origin`, `cookies_from_browser`. The environment variables below win over it.
 
 | Variable | Default | Purpose |
 |---|---|---|
@@ -83,9 +87,6 @@ Browser cookies are off by default. Turning them on lets `yt-dlp` act as your lo
 
 - Owns: preparing two songs (separation, tempo, key, stretch), mixing them in a web page, MP3 export.
 - Does not: provide songs or the separation model, pick the bar where the loop starts, export video, authenticate users.
-- Works with `yt-dlp` if installed, for web links. Without it, use local audio files.
-- Works with a CUDA build of audio.cpp or another separator set in `MASHUP_SEPARATOR`. The default command runs on the CPU.
-- Works inside a dashboard frame when `HUB_ORIGIN` is set. Without it, only the page itself may frame it.
 
 ## Data sources
 
@@ -95,6 +96,12 @@ External pages checked 2026-12-24.
 - Web links: `yt-dlp`, an unofficial downloader. The [YouTube Data API](https://developers.google.com/youtube/v3/docs) has no method that returns video or audio. The [YouTube Terms of Service](https://www.youtube.com/t/terms) forbid downloading and automated access unless the service or YouTube permits it. Other sites have their own terms.
 - Browser cookies (off by default): read by `yt-dlp` from your browser. The [yt-dlp wiki](https://github.com/yt-dlp/yt-dlp/wiki/Extractors) warns that an account used this way with YouTube can be banned.
 - Separation model: a [Hugging Face file](https://huggingface.co/audio-cpp/audio.cpp-gguf/tree/main/Mel-Band-RoFormer-GGUF) that you download yourself.
+
+## Works with
+
+- Works with `yt-dlp` if present, for web links; without it, use local audio files.
+- Works with a CUDA build of audio.cpp or another separator if `MASHUP_SEPARATOR` names it; without it, the default command runs on the CPU.
+- Works inside a dashboard frame if `HUB_ORIGIN` is set; without it, only the page itself may frame it.
 
 ## Tests
 

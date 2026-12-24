@@ -19,10 +19,14 @@ Environment:
   MASHUP_MODEL                 model file for the default separator
   MASHUP_SEPARATOR_FALLBACK    second separation command, tried when the first one gives no stems
   MASHUP_COOKIES_FROM_BROWSER  value for yt-dlp --cookies-from-browser (default: unset, no cookies)
+The same settings can be written in config.toml (see settings.py); a variable wins over the file.
 """
 import json, os, re, shlex, shutil, subprocess, sys, time
 from pathlib import Path
 import numpy as np
+import settings
+
+settings.apply()                      # config.toml, before anything reads the environment
 
 ROOT = Path(__file__).resolve().parent
 DATA = Path(os.environ.get("MASHUP_DATA") or ROOT / "data").expanduser().resolve()

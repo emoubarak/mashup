@@ -1,0 +1,6 @@
+name = "mashup"
+summary = "The vocals of one song on the beat of another, mixed in a web page."
+command = "mashup"
+skill = "skills/mashup"
+approvals = false
+engine = false

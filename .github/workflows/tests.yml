@@ -10,4 +10,5 @@ jobs:
           python-version: "3.12"
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg rubberband-cli
       - run: pip install -r requirements.txt
+      - run: pip install ruff && ruff check . mashup
       - run: python -m unittest discover -s tests -v

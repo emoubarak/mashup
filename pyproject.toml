@@ -1,0 +1,9 @@
+[project]
+name = "mashup"
+version = "0.1.0"
+description = "The vocals of one song on the beat of another, mixed in a web page."
+requires-python = ">=3.12"
+dependencies = ["numpy", "scipy", "soundfile", "librosa"]
+
+[tool.uv]
+package = false

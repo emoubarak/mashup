@@ -1,0 +1,101 @@
+#!/usr/bin/env python3
+"""mashup: the vocals of one song on the beat of another, matched in tempo and key, mixed in a web page.
+
+  serve                              run the page (127.0.0.1:8540)
+  new VOCALS_SOURCE BEAT_SOURCE      create a mashup and prepare it
+  prepare ID [--semitones N] [--from STEP]
+
+Config: ~/.config/mashup/config.toml (MASHUP_HOME moves the folder, MASHUP_CONFIG names the file).
+The engine runs with .venv/bin/python of this folder when it exists (`uv sync`), else with this Python.
+"""
+import argparse
+import os
+import shutil
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT))
+import settings  # noqa: E402
+import verbs  # noqa: E402
+
+DEFAULTS = {"host": "127.0.0.1", "port": 8540, "data": "", "model": "", "separator": "", "separator_fallback": "",
+            "hub_origin": "", "cookies_from_browser": ""}
+TEMPLATE = """# mashup configuration. Every key is optional; the environment variable of the same setting wins.
+# host = "127.0.0.1"
+# port = 8540
+# data = ""                    # MASHUP_DATA: songs, stems, exports (default: ./data of the clone)
+# model = ""                   # MASHUP_MODEL
+# separator = ""               # MASHUP_SEPARATOR: command with {input}, {outdir}, {model}
+# separator_fallback = ""      # MASHUP_SEPARATOR_FALLBACK
+# hub_origin = ""              # HUB_ORIGIN
+# cookies_from_browser = ""    # MASHUP_COOKIES_FROM_BROWSER (off by default)
+"""
+
+
+def python():
+    venv = ROOT / ".venv" / "bin" / "python"
+    return str(venv) if venv.exists() else sys.executable
+
+
+def unit():
+    return f"""[Unit]
+Description=Mashup: vocals of one song on the beat of another
+After=network-online.target
+
+[Service]
+ExecStart="{ROOT / 'mashup'}" serve
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
+"""
+
+
+def checks(cfg):
+    import subprocess
+    out = []
+    for name, why in (("ffmpeg", "required"), ("rubberband", "required"), ("yt-dlp", "web links only")):
+        found = shutil.which(name)
+        out.append(("ok", name, found) if found else
+                   ("warning", name, f"not found: {why}"))
+    code = "import numpy, scipy, soundfile, librosa"
+    done = subprocess.run([python(), "-c", code], capture_output=True)
+    out.append(("ok", "python modules", python()) if done.returncode == 0 else
+               ("warning", "python modules", "missing: run `uv sync` in the clone"))
+    environ = dict(os.environ)
+    settings.apply(environ)
+    separator = (environ.get("MASHUP_SEPARATOR") or "audiocpp_cli").split()[0]
+    out.append(("ok", "separator", separator) if shutil.which(separator) else
+               ("warning", "separator", f"not found: {separator} (set MASHUP_SEPARATOR or install audio.cpp)"))
+    return out
+
+
+def shown(cfg):
+    return {key: os.environ.get(variable) or cfg[key] for key, variable in settings.KEYS.items()}
+
+
+def tool():
+    return verbs.Tool("mashup", str(ROOT / "mashup"), TEMPLATE, DEFAULTS, {"mashup.service": unit()},
+                      ("mashup.service",), checks, None, None, shown)
+
+
+def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    ap = argparse.ArgumentParser(prog="mashup", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="command", required=True)
+    sub.add_parser("serve", help="run the page")
+    sub.add_parser("new", help="create a mashup from two sources", add_help=False)
+    sub.add_parser("prepare", help="prepare an existing mashup again", add_help=False)
+    verbs.add_common_verbs(sub)
+    if argv[:1] in (["new"], ["prepare"]):
+        os.execv(python(), [python(), str(ROOT / "mashup.py"), *argv])
+    a = ap.parse_args(argv)
+    if a.command == "serve":
+        os.execv(python(), [python(), str(ROOT / "server.py")])
+    return verbs.run_common_verb(tool(), a)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
