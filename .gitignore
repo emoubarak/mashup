@@ -11,3 +11,6 @@ __pycache__/
 *.webm
 *.aiff
 *.gguf
+
+# your settings and data, never committed to this repository
+/instance/
