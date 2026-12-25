@@ -1,27 +1,38 @@
 # Mashup
 
-Puts the vocals of one song on the beat of another, matched in tempo and key, for people who want to try a mashup and
-adjust it by ear in a web page instead of a DAW.
-
 ![The page with a mashup of two synthetic songs](docs/screenshot.png)
 
 The screenshot comes from `tests/browser_flow.py`: both songs are generated tones.
 
+**Put the vocals of one song on the beat of another, matched in tempo and key, then adjust it by ear in a web page.**
+
+- Give it two songs: it separates the vocals, detects tempo, key and the first beat of the bar, then stretches and transposes the vocals.
+- Mix live in the browser (line-up, loop, levels, ducking, reverb), no DAW.
+- Export an MP3 at 320 kb/s, loudness-normalised to -14 LUFS.
+
 **Only process audio you have the rights to.**
 
-## Features
+## Install
 
-- Two sources per mashup: a local audio file (upload or command line) or a web link read by `yt-dlp`.
-- Vocals and instrumental separated by an external model; tempo, key, first beat of the bar and jumps of the vocal
-  song's beat grid detected; vocals stretched and transposed with Rubber Band.
-- The instrumental is looped under the vocals. Pick the loop on a drawing of the whole beat.
-- Alignment by bars, beats and milliseconds.
-- Live mix in Web Audio: levels, ducking, compression, gap cleanup, filters, separate reverb and echo for vocals and
-  beat, presets.
-- Change the final tempo or the pitch of either track, with a live pitch preview.
-- MP3 export at 320 kb/s, loudness-normalised to -14 LUFS, kept with its settings.
+```sh
+git clone https://github.com/emoubarak/mashup.git && cd mashup
+uv sync                                   # or: python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+ln -s "$PWD/mashup" ~/.local/bin/mashup
+mashup install                            # config and user unit; `--enable` starts it
+mkdir -p ~/.cache/mashup   # put mel-band-roformer-f16.gguf here, or set MASHUP_MODEL
+mashup doctor
+```
 
-## Requirements
+Before the separation engine is installed, `doctor` says what is missing (end of its output):
+
+```
+[ok] ffmpeg: /usr/bin/ffmpeg
+[ok] rubberband: /usr/bin/rubberband
+[ok] yt-dlp: /usr/bin/yt-dlp
+[warning] separator: not found: audiocpp_cli (set MASHUP_SEPARATOR or install audio.cpp)
+```
+
+### Requirements
 
 - Linux (the engine uses `fcntl` file locks).
 - Python 3.12, `ffmpeg`, and the Rubber Band command line tool `rubberband` (version 3 or later, for the `-3` engine).
@@ -32,16 +43,6 @@ The screenshot comes from `tests/browser_flow.py`: both songs are generated tone
   Neither is included here.
 - `yt-dlp` for web links only.
 - A current browser.
-
-## Install
-
-```sh
-uv sync                                   # or: python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
-ln -s "$PWD/mashup" ~/.local/bin/mashup
-mashup install                            # config and user unit; `--enable` starts it
-mashup doctor
-mkdir -p ~/.cache/mashup   # put mel-band-roformer-f16.gguf here, or set MASHUP_MODEL
-```
 
 ## Use
 
@@ -55,6 +56,18 @@ mashup serve                          # http://127.0.0.1:8540
 mashup new vocals-song.wav beat-song.wav
 mashup prepare <id> --from stretch --semitones 2
 ```
+
+## Features
+
+- Two sources per mashup: a local audio file (upload or command line) or a web link read by `yt-dlp`.
+- Vocals and instrumental separated by an external model; tempo, key, first beat of the bar and jumps of the vocal
+  song's beat grid detected; vocals stretched and transposed with Rubber Band.
+- The instrumental is looped under the vocals. Pick the loop on a drawing of the whole beat.
+- Alignment by bars, beats and milliseconds.
+- Live mix in Web Audio: levels, ducking, compression, gap cleanup, filters, separate reverb and echo for vocals and
+  beat, presets.
+- Change the final tempo or the pitch of either track, with a live pitch preview.
+- MP3 export at 320 kb/s, loudness-normalised to -14 LUFS, kept with its settings.
 
 ## Configuration
 
