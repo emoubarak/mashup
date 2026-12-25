@@ -17,6 +17,7 @@ The screenshot comes from `tests/browser_flow.py`: both songs are generated tone
 ```sh
 git clone https://github.com/emoubarak/mashup.git && cd mashup
 uv sync                                   # or: python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+mkdir -p ~/.local/bin
 ln -s "$PWD/mashup" ~/.local/bin/mashup
 mashup install                            # config and user unit; `--enable` starts it
 mkdir -p ~/.cache/mashup   # put mel-band-roformer-f16.gguf here, or set MASHUP_MODEL
