@@ -1,16 +1,27 @@
-# Mashup
+<div align="center">
 
-![The page with a mashup of two synthetic songs](docs/screenshot.png)
+# mashup
 
-The screenshot comes from `tests/browser_flow.py`: both songs are generated tones.
+**Put one song's vocals onto another song's beat, matched automatically in tempo and key, then fine-tune and export in your browser without a DAW.**
 
-**Put the vocals of one song on the beat of another, matched in tempo and key, then adjust it by ear in a web page.**
+[![License: MIT](https://img.shields.io/badge/license-MIT-3a9bff)](LICENSE)
+![Python + Browser](https://img.shields.io/badge/audio-FFmpeg%20%C2%B7%20Rubberband%20%C2%B7%20Web-30d158)
 
-- Give it two songs: it separates the vocals, detects tempo, key and the first beat of the bar, then stretches and transposes the vocals.
-- Mix live in the browser (line-up, loop, levels, ducking, reverb), no DAW.
-- Export an MP3 at 320 kb/s, loudness-normalised to -14 LUFS.
+<p>
+  <a href="#install">Quick Start</a>
+</p>
 
-**Only process audio you have the rights to.**
+<img src="docs/screenshot.png" alt="Mashup browser mixing page on two synthetic songs" width="90%">
+
+</div>
+
+---
+
+- **Automated stem prep:** separates vocals, detects BPM, musical key, and downbeat, then time-stretches and transposes to match.
+- **Live browser mixing:** tweak alignment, loop points, levels, ducking, and reverb in real time.
+- **Release-ready export:** exports 320 kbps MP3 normalized to -14 LUFS.
+
+> **Rights notice:** Only process audio you have the rights to.
 
 ## Install
 
